@@ -1,6 +1,6 @@
 /datasets/*
 /results/*
-/orbslam3/*
+#/orbslam3/*
 /doxygen
 /ros_ws
 
