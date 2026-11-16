@@ -67,9 +67,9 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 )
 
 # Install headers
-install(DIRECTORY include/
-  DESTINATION include/orbslam3_interfaces/
-)
+# install(DIRECTORY include/
+#   DESTINATION include/orbslam3_interfaces/
+#)
 
 
 if(BUILD_TESTING)

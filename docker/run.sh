@@ -1,7 +1,6 @@
 #!/bin/bash
 
 
-REGISTRY=jussikalliola
 IMAGE=nano-ros2-orbslam3
 VERSION=latest
 USE_CACHE=1
@@ -108,8 +107,7 @@ echo -e "Running with params:\n - VERSION=${VERSION}\n - TARGET_BUILD=${TARGET_B
 echo -e "============================\n"
 
 
-echo "Pulling an image: ${REGISTRY}/${IMAGE}:${VERSION}"
-docker pull $REGISTRY/$IMAGE:$VERSION
+echo "Using local image: ${IMAGE}:${VERSION}"
 
 xhost +
 params=()
@@ -193,7 +191,7 @@ docker run  -it \
             --mount type=bind,source=$ROOT_DIR/scripts/process_network_files.sh,target=/root/process_network_files.sh \
             --device=/dev/bus/usb:/dev/bus/usb \
             "${params[@]}" \
-            $REGISTRY/$IMAGE:$VERSION \
+            $IMAGE:$VERSION \
             bash
 
   #docker run  -it \
@@ -284,4 +282,3 @@ docker run  -it \
 #else
 #
 #fi
-

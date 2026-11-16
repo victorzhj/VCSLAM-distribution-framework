@@ -1,10 +1,8 @@
 #!/bin/bash
 
-# define a registry to push the images to
 SCRIPT=$(readlink -f "$0")
 SCRIPT_DIR=$(dirname "${SCRIPT}")
 
-REGISTRY=jussikalliola
 IMAGE=nano-ros2-orbslam3-base
 VERSION=latest
 USE_CACHE="1"
@@ -18,7 +16,7 @@ show_help() {
   echo "Usage: $0 [OPTIONS]"
   echo "Options:"
   echo "  -h    Show help information"
-  echo "  -p    Platoforms; arm64,amd64,..."
+  echo "  -p    Platform; linux/amd64 or linux/arm64"
   echo "  -c    Use Cache"
   echo "  -t    Target build; dev,prod,test... Default=dev"
   echo "  -r    Target ROS2 Distro; humble or foxy. Default=humble"
@@ -44,8 +42,14 @@ done
 
 if [ -z "${PLATFORMS}" ]; 
 then
-  echo "No platforms defined. DEFAULT: linux/${SYSTEM_ARCH}"
-  PLATFORMS="linux/${SYSTEM_ARCH}"  
+  case "$SYSTEM_ARCH" in
+    x86_64) PLATFORMS="linux/amd64" ;;
+    aarch64|arm64) PLATFORMS="linux/arm64" ;;
+    *)
+      echo "Unsupported host architecture: ${SYSTEM_ARCH}" >&2
+      exit 1
+      ;;
+  esac
 else
   echo "Building for platforms: ${PLATFORMS}"
 fi
@@ -58,11 +62,14 @@ else
 fi
 
 
-if [ "$SYSTEM_ARCH" == "x86_64" ]; then
- ARCH="amd64"
-else
- ARCH="arm64"
-fi
+case "$PLATFORMS" in
+  linux/amd64) ARCH="amd64" ;;
+  linux/arm64) ARCH="arm64" ;;
+  *)
+    echo "Unsupported platform: ${PLATFORMS}" >&2
+    exit 1
+    ;;
+esac
 
 
 # Check target build, default dev
@@ -76,37 +83,28 @@ echo -e "Building with params:\n - PLATFORMS=${PLATFORMS}\n - USE CACHE=${USE_CA
 echo -e "============================\n"
 
 
-# create new buildx that support multiple platforms
-docker buildx create --use  --driver-opt network=host --name MultiPlatform
+BUILD_ARGS=(
+  --build-arg "TARGET_BUILD=${TARGET_BUILD}"
+  --build-arg "ARCH=${ARCH}"
+  --force-rm
+  --progress=plain
+  --platform "${PLATFORMS}"
+  --file "${DOCKERFILE}"
+  --tag "${IMAGE}:${VERSION}"
+)
 
-# build the image for two different platforms and push the images
 if [ "$USE_CACHE" == "1" ]; then
-  
   echo "Building with Cache."
 
-  docker buildx build \
-    --build-arg TARGET_BUILD=${TARGET_BUILD} \
-    --build-arg ARCH=${ARCH} \
-    --cache-from=type=registery,ref=${REGISTRY}/${IMAGE}:${VERSION} \
-    --force-rm \
-    --progress=plain \
-    --platform ${PLATFORMS} \
-    -f ${DOCKERFILE} \
-    -t ${REGISTRY}/${IMAGE}:${VERSION} \
-    --push .
+  docker build \
+    "${BUILD_ARGS[@]}" \
+    .
 
 else
-
   echo "Building without Cache."
 
-  docker buildx build \
-    --build-arg TARGET_BUILD=${TARGET_BUILD} \
-    --build-arg ARCH=${ARCH} \
+  docker build \
+    "${BUILD_ARGS[@]}" \
     --no-cache \
-    --force-rm \
-    --progress=plain \
-    --platform ${PLATFORMS} \
-    -f ${DOCKERFILE} \
-    -t ${REGISTRY}/${IMAGE}:${VERSION} \
-    --push .
+    .
 fi

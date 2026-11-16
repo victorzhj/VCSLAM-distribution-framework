@@ -198,7 +198,7 @@ RUN apt-get update && apt update \
 
 RUN apt-get update && apt-get install -y ninja-build
 RUN python3 -m pip install --upgrade pip \
-    && python3 -m pip install --upgrade --no-cache-dir --verbose cmake
+    && python3 -m pip install --upgrade --no-cache-dir --verbose "cmake<4"
 
 RUN cd /root && apt update; \
     if [ "$ARCH" == "arm64" ]; then \
@@ -268,7 +268,9 @@ RUN cd ${ROS_ROOT} && source /setup_ROS_PACKAGE_PATH.sh \
 
 
 RUN cd ${ROS_ROOT} \
-  && colcon build --merge-install --cmake-args -DCMAKE_BUILD_TYPE=Release \
+  && colcon build --merge-install --cmake-args \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   &&. ${ROS_ROOT}/install/local_setup.bash \
   && echo "source $ROS_ROOT/install/setup.bash" >> /etc/bash.bashrc \
   && echo "source $ROS_ROOT/install/local_setup.bash" >> /etc/bash.bashrc \

@@ -1,7 +1,5 @@
-FROM jussikalliola/nano-ros2-orbslam3-base:amd64 AS amd64_base
-FROM jussikalliola/nano-ros2-orbslam3-base:arm64 AS arm64_base
-
-FROM ${TARGETARCH}_base AS orbslam3
+ARG BASE_IMAGE=nano-ros2-orbslam3-base
+FROM ${BASE_IMAGE}:${TARGETARCH} AS orbslam3
 
 SHELL ["/bin/bash", "-c"]
 

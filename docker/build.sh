@@ -1,17 +1,14 @@
 #!/bin/bash
 
-# define a registry to push the images to
 SCRIPT=$(readlink -f "$0")
 SCRIPT_DIR=$(dirname "${SCRIPT}")
 
-REGISTRY=jussikalliola
 IMAGE=nano-ros2-orbslam3
 VERSION=latest
 USE_CACHE="1"
 SYSTEM_ARCH=$(uname -m)
 TARGET_ROS_DISTRO=humble
 DOCKERFILE=$TARGET_ROS_DISTRO.Dockerfile
-CACHE_REF=${REGISTRY}/${IMAGE}:buildcache
 
 # Help function
 show_help() {
@@ -47,8 +44,14 @@ done
 
 if [ -z "${PLATFORMS}" ]; 
 then
-  echo "No platforms defined. DEFAULT: linux/${SYSTEM_ARCH}"
-  PLATFORMS="linux/${SYSTEM_ARCH}"  
+  case "$SYSTEM_ARCH" in
+    x86_64) PLATFORMS="linux/amd64" ;;
+    aarch64|arm64) PLATFORMS="linux/arm64" ;;
+    *)
+      echo "Unsupported host architecture: ${SYSTEM_ARCH}" >&2
+      exit 1
+      ;;
+  esac
 else
   echo "Building for platforms: ${PLATFORMS}"
 fi
@@ -79,8 +82,8 @@ fi
 
 BUILD_ARGS=(--build-arg "TARGET_BUILD=${TARGET_BUILD}")
 if [[ "$DOCKERFILE" == "humble.Dockerfile" ]]; then
-  ORB_SLAM3_IMAGE="${REGISTRY}/nano-ros2-orbslam3-orb:${VERSION}"
-  BUILD_ARGS+=(--build-arg "ORB_SLAM3_IMAGE=${ORB_SLAM3_IMAGE}" --pull)
+  ORB_SLAM3_IMAGE="nano-ros2-orbslam3-orb:${VERSION}"
+  BUILD_ARGS+=(--build-arg "ORB_SLAM3_IMAGE=${ORB_SLAM3_IMAGE}")
   echo "Using prebuilt ORB-SLAM3 image: ${ORB_SLAM3_IMAGE}"
 fi
 
@@ -89,36 +92,22 @@ echo -e "Building with params:\n - PLATFORMS=${PLATFORMS}\n - USE CACHE=${USE_CA
 echo -e "============================\n"
 
 
-# create new buildx that support multiple platforms
-docker buildx create --use  --driver-opt network=host --name MultiPlatform
+BUILD_ARGS+=(--force-rm --progress=plain --platform "${PLATFORMS}")
 
-# build the image for two different platforms and push the images
 if [ "$USE_CACHE" == "1" ]; then
-  
   echo "Building with Cache."
 
-  docker buildx build \
+  docker build \
     "${BUILD_ARGS[@]}" \
-    --cache-from=type=registry,ref=${CACHE_REF},ignore-error=true \
-    --cache-to=type=registry,ref=${CACHE_REF},mode=max \
-    --force-rm \
-    --progress=plain \
-    --platform ${PLATFORMS} \
-    -t ${REGISTRY}/${IMAGE}:${VERSION} \
-    -f ${DOCKERFILE} .. \
-    --push
+    --tag "${IMAGE}:${VERSION}" \
+    -f "${DOCKERFILE}" ..
 
 else
-
   echo "Building without Cache."
 
-  docker buildx build \
+  docker build \
     "${BUILD_ARGS[@]}" \
     --no-cache \
-    --force-rm \
-    --progress=plain \
-    --platform ${PLATFORMS} \
-    -t ${REGISTRY}/${IMAGE}:${VERSION} \
-    -f ${DOCKERFILE} .. \
-    --push
+    --tag "${IMAGE}:${VERSION}" \
+    -f "${DOCKERFILE}" ..
 fi

@@ -46,9 +46,9 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 )
 
 # Install headers
-install(DIRECTORY include/
-  DESTINATION include/omnetpp_interfaces/
-)
+# install(DIRECTORY include/
+  #DESTINATION include/omnetpp_interfaces/
+# )
 
 
 if(BUILD_TESTING)
@@ -63,4 +63,3 @@ if(BUILD_TESTING)
 endif()
 
 ament_package()
-

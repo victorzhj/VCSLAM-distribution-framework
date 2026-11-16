@@ -2,13 +2,10 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REGISTRY=jussikalliola
 IMAGE=nano-ros2-orbslam3-orb
 VERSION=latest
 USE_CACHE=1
 PLATFORMS=
-BUILDER_NAME=MultiPlatform
-CACHE_REF="${REGISTRY}/${IMAGE}:buildcache"
 
 show_help() {
   echo "Usage: $0 [OPTIONS]"
@@ -44,32 +41,22 @@ if [[ -z "$PLATFORMS" ]]; then
   esac
 fi
 
-if docker buildx inspect "$BUILDER_NAME" >/dev/null 2>&1; then
-  docker buildx use "$BUILDER_NAME"
-else
-  docker buildx create --use --driver-opt network=host --name "$BUILDER_NAME"
-fi
-
 BUILD_ARGS=(
-  --pull
+  --build-arg "BASE_IMAGE=nano-ros2-orbslam3-base"
   --force-rm
   --progress=plain
   --platform "$PLATFORMS"
   --file "$SCRIPT_DIR/orbslam3.Dockerfile"
-  --tag "${REGISTRY}/${IMAGE}:${VERSION}"
+  --tag "${IMAGE}:${VERSION}"
 )
 
 if [[ "$USE_CACHE" == "1" ]]; then
-  docker buildx build \
+  docker build \
     "${BUILD_ARGS[@]}" \
-    --cache-from="type=registry,ref=${CACHE_REF},ignore-error=true" \
-    --cache-to="type=registry,ref=${CACHE_REF},mode=max" \
-    --push \
     "$SCRIPT_DIR/.."
 else
-  docker buildx build \
+  docker build \
     "${BUILD_ARGS[@]}" \
     --no-cache \
-    --push \
     "$SCRIPT_DIR/.."
 fi
