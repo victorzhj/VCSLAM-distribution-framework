@@ -21,6 +21,7 @@
 
 
 #include <complex>
+#include <iostream>
 
 #include <Eigen/StdVector>
 #include <Eigen/Dense>
@@ -1851,8 +1852,19 @@ void Optimizer::OptimizeEssentialGraph(Map* pMap, KeyFrame* pLoopKF, KeyFrame* p
                     if(sInsertedEdges.count(make_pair(min(pKF->mnId,pKFn->mnId),max(pKF->mnId,pKFn->mnId))))
                         continue;
 
-                    //if(!optimizer.vertex(pKFn->mnId) || !optimizer.vertex(nIDi))
-                    //    continue;
+                    g2o::OptimizableGraph::Vertex* pKFnVertex =
+                        dynamic_cast<g2o::OptimizableGraph::Vertex*>(
+                            optimizer.vertex(pKFn->mnId));
+                    g2o::OptimizableGraph::Vertex* pKFVertex =
+                        dynamic_cast<g2o::OptimizableGraph::Vertex*>(
+                            optimizer.vertex(nIDi));
+                    if (!pKFnVertex || !pKFVertex) {
+                        std::cerr
+                            << "Skipping covisibility edge with missing "
+                               "optimizer vertex: "
+                            << pKFn->mnId << ", " << nIDi << std::endl;
+                        continue;
+                    }
 
                     g2o::Sim3 Snw;
 
@@ -1866,8 +1878,8 @@ void Optimizer::OptimizeEssentialGraph(Map* pMap, KeyFrame* pLoopKF, KeyFrame* p
                     g2o::Sim3 Sni = Snw * Swi;
 
                     g2o::EdgeSim3* en = new g2o::EdgeSim3();
-                    en->setVertex(1, dynamic_cast<g2o::OptimizableGraph::Vertex*>(optimizer.vertex(pKFn->mnId)));
-                    en->setVertex(0, dynamic_cast<g2o::OptimizableGraph::Vertex*>(optimizer.vertex(nIDi)));
+                    en->setVertex(1, pKFnVertex);
+                    en->setVertex(0, pKFVertex);
                     en->setMeasurement(Sni);
                     en->information() = matLambda;
                     optimizer.addEdge(en);
