@@ -232,6 +232,22 @@ void Tracking::TrackStats2File()
 {
     ofstream f;
     string sysId(std::getenv("SLAM_SYSTEM_ID"));
+    const std::size_t sample_count = vdTrackTotal_ms.size();
+    if (vtStartTimeTR_ms.size() < sample_count ||
+        vdORBExtract_ms.size() < sample_count ||
+        vdPosePred_ms.size() < sample_count ||
+        vdLMTrack_ms.size() < sample_count ||
+        vdNewKF_ms.size() < sample_count)
+    {
+        std::cerr << "[ERROR] Skipping tracking stats export because timing vectors have different lengths: total="
+                  << sample_count << ", start=" << vtStartTimeTR_ms.size()
+                  << ", ORB extract=" << vdORBExtract_ms.size()
+                  << ", pose prediction=" << vdPosePred_ms.size()
+                  << ", local-map track=" << vdLMTrack_ms.size()
+                  << ", new keyframe=" << vdNewKF_ms.size() << std::endl;
+        return;
+    }
+
     string fileName = "SessionInfo-"+sysId+".txt"; 
     f.open(mpSystem->mStrSaveToPath + "stats/" + fileName);
     f << fixed;
@@ -247,7 +263,7 @@ void Tracking::TrackStats2File()
 
     f << "#Image Rect[ms], Image Resize[ms], ORB ext[ms], Stereo match[ms], IMU preint[ms], Pose pred[ms], LM track[ms], KF dec[ms], Total[ms]" << endl;
 
-    for(int i=0; i<vdTrackTotal_ms.size(); ++i)
+    for(std::size_t i = 0; i < sample_count; ++i)
     {
         double stereo_rect = 0.0;
         if(!vdRectStereo_ms.empty())
@@ -278,6 +294,29 @@ void Tracking::TrackStats2File()
     }
 
     f.close();
+
+    const string tracking_stats_path =
+        mpSystem->mStrSaveToPath + sysId + "/TrackingStats-" + sysId + ".txt";
+    ofstream tracking_stats_file(tracking_stats_path);
+    if (!tracking_stats_file.is_open())
+    {
+        std::cerr << "[ERROR] Could not open tracking stats file: "
+                  << tracking_stats_path << std::endl;
+        return;
+    }
+
+    tracking_stats_file << fixed << setprecision(6);
+    tracking_stats_file << "Time from start [ms], ORB Extract[ms], Pose Pred[ms], "
+                           "LM Track[ms], New KF[ms], Total[ms]"
+                        << endl;
+    for (std::size_t i = 0; i < sample_count; ++i)
+    {
+        tracking_stats_file << vtStartTimeTR_ms[i] << "," << vdORBExtract_ms[i]
+                            << "," << vdPosePred_ms[i] << "," << vdLMTrack_ms[i]
+                            << "," << vdNewKF_ms[i] << "," << vdTrackTotal_ms[i]
+                            << endl;
+    }
+    tracking_stats_file.close();
 }
 
 void Tracking::PrintTimeStats()

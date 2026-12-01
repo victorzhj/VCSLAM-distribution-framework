@@ -177,13 +177,6 @@ void System::TrackStats2File() {
     stats_file.close();
   }
 
-  file_name = stats_save_path_ + "TrackingStats-" + system_id + ".txt";
-  stats_file.open(file_name);
-  stats_file << fixed << setprecision(6);
-  stats_file << "Time from start [ms], ORB Extract[ms], Pose Pred[ms], LM "
-                "Track[ms], New KF[ms], Total[ms]"
-             << endl;
-
   const std::size_t sample_count =
       orb_slam_tracker_->vdTrackTotal_ms.size();
   if (orb_slam_tracker_->vtStartTimeTR_ms.size() < sample_count ||
@@ -200,9 +193,15 @@ void System::TrackStats2File() {
               << ", local-map track=" << orb_slam_tracker_->vdLMTrack_ms.size()
               << ", new keyframe=" << orb_slam_tracker_->vdNewKF_ms.size()
               << std::endl;
-    stats_file.close();
     return;
   }
+
+  file_name = stats_save_path_ + "TrackingStats-" + system_id + ".txt";
+  stats_file.open(file_name);
+  stats_file << fixed << setprecision(6);
+  stats_file << "Time from start [ms], ORB Extract[ms], Pose Pred[ms], LM "
+                "Track[ms], New KF[ms], Total[ms]"
+             << endl;
 
   for (std::size_t i = 0; i < sample_count; ++i) {
     double timestamp = orb_slam_tracker_->vtStartTimeTR_ms[i];
