@@ -184,7 +184,27 @@ void System::TrackStats2File() {
                 "Track[ms], New KF[ms], Total[ms]"
              << endl;
 
-  for (int i = 0; i < orb_slam_tracker_->vdTrackTotal_ms.size(); ++i) {
+  const std::size_t sample_count =
+      orb_slam_tracker_->vdTrackTotal_ms.size();
+  if (orb_slam_tracker_->vtStartTimeTR_ms.size() < sample_count ||
+      orb_slam_tracker_->vdORBExtract_ms.size() < sample_count ||
+      orb_slam_tracker_->vdPosePred_ms.size() < sample_count ||
+      orb_slam_tracker_->vdLMTrack_ms.size() < sample_count ||
+      orb_slam_tracker_->vdNewKF_ms.size() < sample_count) {
+    std::cerr << "[ERROR] Skipping tracking stats export because timing "
+                 "vectors have different lengths: total="
+              << sample_count
+              << ", start=" << orb_slam_tracker_->vtStartTimeTR_ms.size()
+              << ", ORB extract=" << orb_slam_tracker_->vdORBExtract_ms.size()
+              << ", pose prediction=" << orb_slam_tracker_->vdPosePred_ms.size()
+              << ", local-map track=" << orb_slam_tracker_->vdLMTrack_ms.size()
+              << ", new keyframe=" << orb_slam_tracker_->vdNewKF_ms.size()
+              << std::endl;
+    stats_file.close();
+    return;
+  }
+
+  for (std::size_t i = 0; i < sample_count; ++i) {
     double timestamp = orb_slam_tracker_->vtStartTimeTR_ms[i];
     stats_file << timestamp << "," << orb_slam_tracker_->vdORBExtract_ms[i]
                << "," << orb_slam_tracker_->vdPosePred_ms[i] << ","
